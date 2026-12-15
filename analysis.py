@@ -1,0 +1,57 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+df = pd.read_csv('dibetic.csv.csv')
+print(df.head(10))
+print(df['readmitted'].value_counts())
+df['readmitted_yes'] = df['readmitted'].replace({'>30':'YES', '<30':'YES'})
+print(df['readmitted_yes'].value_counts(normalize=True) * 100)
+v1 = df.groupby('age')['readmitted_yes'].value_counts(normalize=True).unstack().fillna(0) * 100
+print(v1)
+v2 = df[df['gender'].isin(['Male', 'Female'])].groupby('gender')['readmitted_yes'].value_counts(normalize=True).unstack().fillna(0) * 100
+print(v2)
+missing_race = (df['race'] == '?').sum()
+print(f"Missing race values: {missing_race}")
+df_clean_race = df[df['race'] != '?'].copy()
+v3 = df_clean_race.groupby('race')['readmitted_yes'].value_counts(normalize=True).unstack().fillna(0) * 100
+print(v3)
+plt.figure(figsize=(18, 6))
+plt.subplot(1, 3, 1)
+plt.bar(v1.index, v1['YES'], color='blue', width=0.7, alpha=0.7)
+plt.title('Readmission by Age')
+plt.xlabel('Age')
+plt.ylabel('Percentage')
+plt.xticks(rotation=45, ha='right')
+plt.grid(axis='y', alpha=0.7)
+plt.subplot(1, 3, 2)
+plt.bar(v2.index, v2['YES'], color='green', width=0.7, alpha=0.7)
+plt.title('Readmission by Gender')
+plt.xlabel('Gender')
+plt.ylabel('Percentage')
+plt.grid(axis='y', alpha=0.7)
+plt.subplot(1, 3, 3)
+plt.pie(v3['YES'], labels=v3.index, autopct='%1.1f%%', startangle=90)
+plt.title('Readmission by Race')
+df['readmitted_30d'] = df['readmitted'].apply(lambda x: 'YES' if x == '<30' else 'NO')
+df['inpatient_group'] = df['number_inpatient'].apply(lambda x: str(x) if x <4 else '+4')
+c1 = df.groupby('inpatient_group')['readmitted_30d'].value_counts(normalize=True).unstack().fillna(0) * 100
+c2 =df.groupby('change')['readmitted_30d'].value_counts(normalize=True).unstack().fillna(0) * 100
+order = ['0', '1', '2', '3', '4+']
+c1 =c1.reindex(order)
+plt.figure(figsize=(12, 5))
+plt.subplot(1, 2, 1)
+plt.bar(c1.index, c1['YES'], color='orange', width=0.7, alpha=0.7)
+plt.title('Readmission within 30 Days by Inpatient Visits')
+plt.xlabel('Inpatient Visits')
+plt.ylabel('Percentage')
+plt.grid(axis='y', alpha=0.7)
+plt.subplot(1, 2, 2)
+plt.bar(c2.index, c2['YES'], color='purple', width=0.7, alpha=0.7)
+plt.title('Readmission within 30 Days by Change in Medication')
+plt.xlabel('Change in Medication')
+plt.ylabel('Percentage')
+plt.grid(axis='y', alpha=0.7)
+plt.tight_layout()
+plt.savefig('readmission_analysis.png')
+plt.show()
